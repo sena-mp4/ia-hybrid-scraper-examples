@@ -30,7 +30,7 @@ INPUT_PAYLOAD='{
 }'
 
 echo "Starting async run (maxTotalChargeUsd=${MAX_TOTAL_CHARGE_USD})..."
-START_RESPONSE=$(curl -sS --fail-with-body -X POST \
+START_RESPONSE=$(curl -sS --fail-with-body --max-time 30 -X POST \
   "${BASE_URL}/acts/${ACTOR_ID}/runs?maxTotalChargeUsd=${MAX_TOTAL_CHARGE_USD}" \
   -H "Authorization: Bearer ${APIFY_TOKEN}" \
   -H "Content-Type: application/json" \
@@ -42,7 +42,8 @@ echo "Run started: runId=${RUN_ID}, defaultDatasetId=${DATASET_ID}"
 
 STATUS=""
 for ((attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++)); do
-  RUN_RESPONSE=$(curl -sS --fail-with-body \
+  RUN_RESPONSE=$(curl -sS --fail-with-body --max-time 30 \
+    --retry 3 --retry-delay 2 --retry-all-errors \
     "${BASE_URL}/actor-runs/${RUN_ID}" \
     -H "Authorization: Bearer ${APIFY_TOKEN}")
 
@@ -65,14 +66,25 @@ if [[ "${STATUS}" != "SUCCEEDED" ]]; then
 fi
 
 echo "Fetching dataset items with offset/limit pagination..."
+HEADER_FILE=$(mktemp)
+trap 'rm -f "${HEADER_FILE}"' EXIT
+
 OFFSET=0
+TOTAL=0
 while true; do
-  ITEMS_PAGE=$(curl -sS --fail-with-body \
+  ITEMS_PAGE=$(curl -sS --fail-with-body --max-time 30 \
+    --retry 3 --retry-delay 2 --retry-all-errors \
+    -D "${HEADER_FILE}" \
     "${BASE_URL}/datasets/${DATASET_ID}/items?offset=${OFFSET}&limit=${PAGE_LIMIT}&clean=true" \
     -H "Authorization: Bearer ${APIFY_TOKEN}")
 
+  TOTAL_HEADER=$(awk -F': ' 'tolower($1)=="x-apify-pagination-total" {gsub(/\r/, "", $2); print $2}' "${HEADER_FILE}" | tail -n 1)
+  if [[ -n "${TOTAL_HEADER}" ]]; then
+    TOTAL="${TOTAL_HEADER}"
+  fi
+
   COUNT=$(echo "${ITEMS_PAGE}" | jq 'length')
-  echo "Fetched ${COUNT} items at offset=${OFFSET}"
+  echo "Fetched ${COUNT} items at offset=${OFFSET} (total=${TOTAL})"
 
   if [[ "${COUNT}" -eq 0 ]]; then
     break
@@ -80,8 +92,8 @@ while true; do
 
   echo "${ITEMS_PAGE}" | jq '.'
 
-  if [[ "${COUNT}" -lt "${PAGE_LIMIT}" ]]; then
+  OFFSET=$((OFFSET + PAGE_LIMIT))
+  if [[ "${OFFSET}" -ge "${TOTAL}" ]]; then
     break
   fi
-  OFFSET=$((OFFSET + COUNT))
 done

@@ -23,7 +23,19 @@ Notes:
 
 - `query` is required for `archive_*` modes and ignored for `wayback_*` modes.
 - `url` is required for `wayback_*` modes and ignored for `archive_*` modes.
-- `proxyConfiguration` is optional and disabled by default (`{"useApifyProxy": false}`); no proxy is needed for the Internet Archive or Wayback Machine.
+- `proxyConfiguration` is optional and disabled by default (`{"useApifyProxy": false}`); no proxy is needed for `archive_*` or light `wayback_*` runs. Heavy/bulk `wayback_*` runs may encounter `web.archive.org` HTTP 429 rate limits on datacenter IPs and can optionally enable Apify Proxy.
+
+## Apify Cloud Benchmarks (512 MB RAM)
+
+Measured on Apify Cloud (512 MB RAM container, default settings):
+
+| Mode & Input | Duration | Peak RAM | Output | Compute Units |
+| --- | --- | --- | --- | --- |
+| `archive_search` (`includeFiles: true`, `maxItems=5`) | 6.89s | 88.7 MB | 5 items | 0.0010 CU |
+| `archive_ocr_search` (`maxItems=5`) | 25.48s | 57.3 MB | 5 items | 0.0035 CU |
+| `wayback_cdx` (no proxy, `maxItems=10`, `iana.org`) | 19.84s | 54.9 MB | 10 items | 0.0028 CU |
+| `wayback_diff_markdown` (no proxy, `maxSnapshots=3`, `iana.org`) | 33.90s | 55.4 MB | 2 diffs | 0.0047 CU |
+| `archive_search` (empty query) | 2.01s | 53.4 MB | 0 items | 0.0003 CU |
 
 ## Async-First Execution & Spend Guardrails
 

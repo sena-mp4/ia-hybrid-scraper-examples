@@ -27,6 +27,8 @@ MAX_TOTAL_CHARGE_USD = 0.05
 POLL_INTERVAL_SECONDS = 5
 MAX_POLL_ATTEMPTS = 60  # 60 * 5s = 5 minutes max wait
 PAGE_LIMIT = 100
+MAX_HTTP_RETRIES = 3
+RETRY_BASE_DELAY_SECONDS = 1.0
 
 TERMINAL_STATUSES = {"SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"}
 
@@ -38,18 +40,60 @@ DEFAULT_INPUT: dict[str, Any] = {
 }
 
 
+def _retry_delay(resp: httpx.Response | None, attempt: int, base_delay: float) -> float:
+    """Compute retry delay, honoring Retry-After when numeric."""
+    if resp is not None:
+        retry_after = resp.headers.get("Retry-After")
+        if retry_after is not None:
+            try:
+                return max(float(retry_after), 0.0)
+            except ValueError:
+                pass
+    return base_delay * (2**attempt)
+
+
+async def request_with_retry(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    max_retries: int = MAX_HTTP_RETRIES,
+    base_delay: float = RETRY_BASE_DELAY_SECONDS,
+    **kwargs: Any,
+) -> httpx.Response:
+    """Execute an HTTP request, retrying on 429, 5xx, timeouts, and request errors."""
+    for attempt in range(max_retries + 1):
+        try:
+            resp = await client.request(method, url, **kwargs)
+        except (httpx.TimeoutException, httpx.RequestError):
+            if attempt >= max_retries:
+                raise
+            await asyncio.sleep(_retry_delay(None, attempt, base_delay))
+            continue
+
+        if resp.status_code == 429 or 500 <= resp.status_code < 600:
+            if attempt < max_retries:
+                await asyncio.sleep(_retry_delay(resp, attempt, base_delay))
+                continue
+
+        resp.raise_for_status()
+        return resp
+
+    raise RuntimeError("Unreachable retry loop exit")
+
+
 async def start_run(
     client: httpx.AsyncClient,
     actor_input: dict[str, Any],
     max_total_charge_usd: float = MAX_TOTAL_CHARGE_USD,
 ) -> dict[str, Any]:
     """Start an asynchronous Actor run with a spend cap."""
-    resp = await client.post(
+    resp = await request_with_retry(
+        client,
+        "POST",
         f"{BASE_URL}/acts/{ACTOR_ID}/runs",
         params={"maxTotalChargeUsd": max_total_charge_usd},
         json=actor_input,
     )
-    resp.raise_for_status()
     return resp.json()["data"]
 
 
@@ -61,8 +105,7 @@ async def poll_run(
 ) -> dict[str, Any]:
     """Poll run status until a terminal state or finite poll cap is reached."""
     for attempt in range(1, max_attempts + 1):
-        resp = await client.get(f"{BASE_URL}/actor-runs/{run_id}")
-        resp.raise_for_status()
+        resp = await request_with_retry(client, "GET", f"{BASE_URL}/actor-runs/{run_id}")
         run_data = resp.json()["data"]
         status = run_data["status"]
         print(f"[poll {attempt}/{max_attempts}] runId={run_id} status={status}")
@@ -82,24 +125,26 @@ async def fetch_dataset_items(
     dataset_id: str,
     page_limit: int = PAGE_LIMIT,
 ) -> list[dict[str, Any]]:
-    """Fetch all dataset items using offset/limit pagination."""
+    """Fetch all dataset items using X-Apify-Pagination-Total offset pagination."""
     items: list[dict[str, Any]] = []
     offset = 0
 
     while True:
-        resp = await client.get(
+        resp = await request_with_retry(
+            client,
+            "GET",
             f"{BASE_URL}/datasets/{dataset_id}/items",
             params={"offset": offset, "limit": page_limit, "clean": "true"},
         )
-        resp.raise_for_status()
+        total = int(resp.headers.get("X-Apify-Pagination-Total", 0))
         batch = resp.json()
         if not batch:
             break
 
         items.extend(batch)
-        if len(batch) < page_limit:
+        offset += page_limit
+        if offset >= total:
             break
-        offset += len(batch)
 
     return items
 
@@ -111,27 +156,31 @@ async def main() -> int:
         return 1
 
     headers = {"Authorization": f"Bearer {token}"}
-    async with httpx.AsyncClient(headers=headers, timeout=30.0) as client:
-        run_data = await start_run(client, DEFAULT_INPUT)
-        run_id = run_data["id"]
-        print(f"Started run: {run_id} (maxTotalChargeUsd={MAX_TOTAL_CHARGE_USD})")
+    try:
+        async with httpx.AsyncClient(headers=headers, timeout=30.0) as client:
+            run_data = await start_run(client, DEFAULT_INPUT)
+            run_id = run_data["id"]
+            print(f"Started run: {run_id} (maxTotalChargeUsd={MAX_TOTAL_CHARGE_USD})")
 
-        final_run = await poll_run(client, run_id)
-        status = final_run["status"]
+            final_run = await poll_run(client, run_id)
+            status = final_run["status"]
 
-        if status != "SUCCEEDED":
-            print(
-                f"Run ended with non-success status={status}: "
-                f"{final_run.get('statusMessage', 'no statusMessage')}",
-                file=sys.stderr,
-            )
-            return 1
+            if status != "SUCCEEDED":
+                print(
+                    f"Run ended with non-success status={status}: "
+                    f"{final_run.get('statusMessage', 'no statusMessage')}",
+                    file=sys.stderr,
+                )
+                return 1
 
-        dataset_id = final_run["defaultDatasetId"]
-        items = await fetch_dataset_items(client, dataset_id)
-        print(f"Fetched {len(items)} items from dataset {dataset_id}.")
-        print(json.dumps(items[:2], indent=2, ensure_ascii=False))
-        return 0
+            dataset_id = final_run["defaultDatasetId"]
+            items = await fetch_dataset_items(client, dataset_id)
+            print(f"Fetched {len(items)} items from dataset {dataset_id}.")
+            print(json.dumps(items[:2], indent=2, ensure_ascii=False))
+            return 0
+    except (httpx.HTTPError, TimeoutError, KeyError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

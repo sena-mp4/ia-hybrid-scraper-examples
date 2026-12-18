@@ -11,8 +11,8 @@
     },
     {
       "parameters": {
-        "content": "## Async-First Pattern (Avoid 300s `run-sync` Timeout)\n\nDo **NOT** use Apify's `/run-sync` or `/run-sync-get-dataset-items` endpoints.\nApify enforces a hard **300-second HTTP timeout** on synchronous runs, which drops connections on >10k partitions or rate-limited Wayback diffs.\n\nThis workflow uses:\n1. **Start Actor Run** (`POST /v2/acts/AcWl2dC5coYVBgpEX/runs?maxTotalChargeUsd=0.05`)\n2. **Wait + Poll Run Status** (`GET /v2/actor-runs/{runId}`)\n3. **Route Terminal Status** (`SUCCEEDED` -> fetch dataset; `FAILED`/`ABORTED`/`TIMED-OUT` -> Stop and Error)\n\nSet `APIFY_TOKEN` in your n8n environment (`$env.APIFY_TOKEN`) or replace the Authorization header with an n8n **HTTP Header Auth** credential.",
-        "height": 290,
+        "content": "## Async-First Pattern (Avoid 300s `run-sync` Timeout)\n\nDo **NOT** use Apify's `/run-sync` or `/run-sync-get-dataset-items` endpoints.\nApify enforces a hard **300-second HTTP timeout** on synchronous runs, which drops connections on >10k partitions or rate-limited Wayback diffs.\n\nThis workflow uses:\n1. **Start Actor Run** (`POST /v2/acts/AcWl2dC5coYVBgpEX/runs?maxTotalChargeUsd=0.05`)\n2. **Wait + Poll Run Status** (`GET /v2/actor-runs/{runId}`)\n3. **Route Terminal Status** (`SUCCEEDED` -> fetch dataset; `FAILED`/`ABORTED`/`TIMED-OUT` -> Stop and Error)\n\n**Scope & Limits:** `Fetch Dataset Items` retrieves the first 100 items (`limit=100, offset=0`), and the Wait -> Poll loop relies on your n8n workflow execution timeout (or manual cancellation) as the poll cap.\n\nSet `APIFY_TOKEN` in your n8n environment (`$env.APIFY_TOKEN`) or replace the Authorization header with an n8n **HTTP Header Auth** credential.",
+        "height": 340,
         "width": 460
       },
       "id": "a1b2c3d4-0002-4000-8000-000000000002",
@@ -85,7 +85,10 @@
       "name": "Poll Run Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [960, 300]
+      "position": [960, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -100,7 +103,7 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ $json.data.status }}",
+                    "leftValue": "={{ $json?.data?.status ?? '' }}",
                     "rightValue": "SUCCEEDED",
                     "operator": {
                       "type": "string",
@@ -122,7 +125,7 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ ['FAILED', 'ABORTED', 'TIMED-OUT'].includes($json.data.status) }}",
+                    "leftValue": "={{ ['FAILED', 'ABORTED', 'TIMED-OUT'].includes($json?.data?.status ?? '') }}",
                     "rightValue": true,
                     "operator": {
                       "type": "boolean",
@@ -184,11 +187,14 @@
       "name": "Fetch Dataset Items",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1460, 180]
+      "position": [1460, 180],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
-        "errorMessage": "=Apify Actor run {{ $json.data.id }} ended with status {{ $json.data.status }}: {{ $json.data.statusMessage || 'No statusMessage' }}"
+        "errorMessage": "=Apify Actor run {{ $json?.data?.id ?? 'unknown' }} ended with status {{ $json?.data?.status ?? 'UNKNOWN' }}: {{ $json?.data?.statusMessage ?? 'No status message' }}"
       },
       "id": "a1b2c3d4-0008-4000-8000-000000000008",
       "name": "Stop and Error",
