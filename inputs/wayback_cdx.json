@@ -1,0 +1,6 @@
+{
+  "mode": "wayback_cdx",
+  "url": "https://example.com",
+  "maxItems": 15,
+  "collapse": "timestamp:8"
+}

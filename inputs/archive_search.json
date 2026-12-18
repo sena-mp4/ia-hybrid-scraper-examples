@@ -1,0 +1,6 @@
+{
+  "mode": "archive_search",
+  "query": "collection:prelinger AND mediatype:movies",
+  "maxItems": 10,
+  "includeFiles": false
+}
