@@ -7,7 +7,8 @@
     "digest": "HT2DYGA5UKZCPBSFVCV3JOBXGW2G5UUA",
     "length": 1792,
     "wayback_url": "https://web.archive.org/web/20020120142510/http://example.com:80/",
-    "mode": "wayback_cdx"
+    "mode": "wayback_cdx",
+    "charged": false
   },
   {
     "timestamp": "20020328012821",
@@ -17,6 +18,7 @@
     "digest": "UY3I2DT2AMWAY6DECFCFYMT5ZOTFHUCH",
     "length": 481,
     "wayback_url": "https://web.archive.org/web/20020328012821/http://www.example.com:80/",
-    "mode": "wayback_cdx"
+    "mode": "wayback_cdx",
+    "charged": false
   }
 ]

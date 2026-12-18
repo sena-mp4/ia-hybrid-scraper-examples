@@ -1,39 +1,37 @@
 [
   {
-    "identifier": "204886_Japanese_Relocation",
-    "title": "Japanese Relocation",
+    "identifier": "0013_How_to_Use_Classroom_Films_E00474_13_29_45_00",
+    "title": "How to Use Classroom Films",
     "creator": [
-      "U.S. Office of War Information",
-      "Bureau of Motion Pictures"
+      "Centron Productions"
     ],
-    "date": "1942-01-01T00:00:00Z",
-    "year": 1942,
-    "subject": [
-      "1940s",
-      "World War II",
-      "Asian and Pacific Islander history and culture",
-      "People of Asian and Pacific Islander origin or descent",
-      "Racism",
-      "Agriculture",
-      "Education",
-      "Citizenship",
-      "Racism--Resistance to"
-    ],
+    "date": "1963-01-01T00:00:00Z",
+    "year": 1963,
+    "subject": [],
     "mediatype": "movies",
     "collection": [
-      "prelinger"
+      "prelinger",
+      "fav-9mcaosjr7z2q",
+      "fav-adam_coveney",
+      "fav-basilbob",
+      "fav-btsmith2373",
+      "fav-christinathornell",
+      "fav-lgiebel",
+      "fav-lxdprod",
+      "fav-mellydoll",
+      "fav-quinn_mccurdy",
+      "fav-thuthukani_myeza"
     ],
-    "language": [
-      "eng"
-    ],
-    "description": "Content advisory: This film shows the forcible relocation and incarceration of people of Japanese descent during World War II, produced from the point of view of advocating for these actions. Despite its racist and fully repudiated perspective, this film offers valuable evidence of the crimes that were perpetrated against Japanese American citizens and the resiliency of those people in the face of persecution. U.S. government-produced film defending the incarceration of people of Japanese descent during World War II. Details how defense agencies organized and conducted the removal of Japanese people from the West Coast to the interior of the United States. Can notes: \"Title: Japanese Relocation / 0180 / Educational Media ...University, Alabama...\"",
-    "size_bytes": 1570702159,
+    "language": [],
+    "description": "INTRODUCES THE BASIC PRINCIPLES NECESSARY FOR AN EFFECTIVE PRESENTATION OF CLASSROOM FILM, SUCH AS CHOOSING & RESERVING THE FILM, PREVIEWING, PREPARING THE CLASS & INITIATING A FOLLOW-UP DISCUSSION.",
+    "size_bytes": 505409731,
     "is_lending_restricted": false,
     "license_url": null,
-    "download_url": "https://archive.org/download/204886_Japanese_Relocation",
-    "details_url": "https://archive.org/details/204886_Japanese_Relocation",
+    "download_url": "https://archive.org/download/0013_How_to_Use_Classroom_Films_E00474_13_29_45_00",
+    "details_url": "https://archive.org/details/0013_How_to_Use_Classroom_Films_E00474_13_29_45_00",
     "files": [],
     "source": "archive.org",
-    "mode": "archive_search"
+    "mode": "archive_search",
+    "charged": false
   }
 ]

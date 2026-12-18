@@ -1,102 +1,107 @@
-# ia-hybrid-scraper — exemplos de uso
+# ia-hybrid-scraper — Usage Examples
 
-Coleção de **inputs prontos** e **saídas reais de exemplo** para o Actor
-[**Internet Archive Hybrid Scraper (Catalog + OCR + Wayback Diff)**](https://console.apify.com/actors/AcWl2dC5coYVBgpEX)
-no Apify Console.
+Ready-to-use **input payloads**, **real sample outputs**, and **async-first integration examples** for the [**Internet Archive Hybrid Scraper (Catalog + OCR + Wayback Diff)**](https://console.apify.com/actors/AcWl2dC5coYVBgpEX) Actor on Apify.
 
-O Actor consulta o **Internet Archive** e o **Wayback Machine** em quatro modos,
-sem navegador headless e sem proxy pago por padrão. Cada execução grava um item
-por resultado no dataset do run.
+This Actor queries the **Internet Archive** and the **Wayback Machine** across four modes with zero headless browser overhead and no paid proxies required by default. Each run writes one structured JSON item per result into the run's default dataset.
 
-- Actor no Apify Console: <https://console.apify.com/actors/AcWl2dC5coYVBgpEX>
-- Este repositório contém **apenas documentação, inputs e amostras de saída** — o código-fonte não é publicado aqui.
+- **Apify Console:** <https://console.apify.com/actors/AcWl2dC5coYVBgpEX>
+- **Actor ID:** `AcWl2dC5coYVBgpEX` (`sena.mp4/ia-hybrid-scraper`)
+- **Scope:** This repository contains **documentation, input templates, sample outputs, and client examples only** — private Actor source code is not published here.
 
-## Modos
+> *Independent tool using public Internet Archive and Wayback Machine APIs; not affiliated with or endorsed by the Internet Archive.*
 
-| `mode` | O que faz | Principais parâmetros |
+## Modes
+
+| `mode` | Purpose | Key Parameters |
 | --- | --- | --- |
-| `archive_search` | Busca itens no catálogo do Internet Archive (`advancedsearch.php`): identifier, título, criadores, ano, mediatype, descrição, links de detalhe/download. | `query` (sintaxe advancedsearch, ex.: `collection:prelinger AND mediatype:movies`), `maxItems`, `includeFiles`, `sort` |
-| `archive_ocr_search` | Busca em texto completo/OCR dentro de livros e textos escaneados e retorna os trechos (snippets) onde a expressão aparece. | `query` (texto livre, ex.: `moon landing`), `maxItems` |
-| `wayback_cdx` | Retorna linhas cruas do índice CDX do Wayback para uma URL: timestamp, URL original, status HTTP, mimetype, digest, tamanho e link de replay. | `url`, `maxItems`, `matchType` (`exact`/`prefix`/`host`/`domain`), `fromDate`, `toDate`, `collapse`, `statusFilter` |
-| `wayback_diff_markdown` | Captura snapshots consecutivos de uma página no Wayback, converte cada um para Markdown e gera um **diff unificado por par de snapshots**. | `url`, `maxSnapshots` (2–10), `fromDate`, `toDate`, `statusFilter` |
+| `archive_search` | Searches the Internet Archive catalog (`advancedsearch.php`): identifier, title, creators, year, mediatype, description, and detail/download URLs. | `query` (advancedsearch syntax, e.g., `collection:prelinger AND mediatype:movies`), `maxItems`, `includeFiles`, `sort` |
+| `archive_ocr_search` | Searches full-text/OCR inside digitized books and texts, returning matching text `snippets` with page numbers. | `query` (free text, e.g., `moon landing`), `maxItems` |
+| `wayback_cdx` | Returns raw Wayback Machine CDX index rows for a URL: timestamp, original URL, HTTP status, mimetype, digest, byte length, and replay link. | `url`, `maxItems`, `matchType` (`exact`/`prefix`/`host`/`domain`), `fromDate`, `toDate`, `collapse`, `statusFilter` |
+| `wayback_diff_markdown` | Fetches consecutive Wayback snapshots of a page, converts each to Markdown, and produces a **unified diff per snapshot pair**. | `url`, `maxSnapshots` (2–10), `fromDate`, `toDate`, `statusFilter` |
 
-Observações:
+Notes:
 
-- `query` é obrigatório nos modos `archive_*` e ignorado nos modos `wayback_*`.
-- `url` é obrigatório nos modos `wayback_*` e ignorado nos modos `archive_*`.
-- `proxyConfiguration` é opcional e vem desativado por padrão (`{"useApifyProxy": false}`); nenhum proxy é necessário para o Internet Archive ou o Wayback Machine.
+- `query` is required for `archive_*` modes and ignored for `wayback_*` modes.
+- `url` is required for `wayback_*` modes and ignored for `archive_*` modes.
+- `proxyConfiguration` is optional and disabled by default (`{"useApifyProxy": false}`); no proxy is needed for the Internet Archive or Wayback Machine.
 
-## Como rodar
+## Async-First Execution & Spend Guardrails
 
-### No Apify Console
+> [!WARNING]
+> **Avoid `run-sync` / `run-sync-get-dataset-items` in production.**
+> Apify enforces a hard **300-second HTTP timeout** on synchronous runs. Large catalog queries (>10k partitions) or rate-limited `wayback_diff_markdown` / `wayback_cdx` runs can exceed 300 seconds and drop the connection before returning results.
 
-1. Abra o Actor no Console: <https://console.apify.com/actors/AcWl2dC5coYVBgpEX>.
-2. Clique em **Try for free** / **Start** para abrir o formulário de input.
-3. Copie o conteúdo de um dos arquivos em [`inputs/`](inputs/) e cole no editor **JSON** do formulário.
-4. Clique em **Start** e acompanhe os resultados na aba **Output** (dataset).
+Always use the **async-first pattern**:
 
-### Localmente com a CLI do Apify
+1. **Start** the run via `POST /v2/acts/AcWl2dC5coYVBgpEX/runs?maxTotalChargeUsd=0.05` (passing `maxTotalChargeUsd` as an explicit spend guardrail).
+2. **Poll** `GET /v2/actor-runs/{runId}` with a finite poll cap until a terminal status is reached (`SUCCEEDED`, `FAILED`, `ABORTED`, or `TIMED-OUT`).
+3. **Fetch** results via `GET /v2/datasets/{defaultDatasetId}/items` using `offset` and `limit` pagination.
 
-```bash
-apify pull sena.mp4/ia-hybrid-scraper   # ou clone o projeto privado autorizado
-mkdir -p storage/key_value_stores/default
-cp inputs/archive_search.json storage/key_value_stores/default/INPUT.json
-apify run
-```
+### Integration Examples (`examples/`)
 
-Para trocar de modo, copie outro arquivo de `inputs/` sobre `INPUT.json` e rode `apify run` novamente.
-
-## Arquivos de input
-
-| Arquivo | Modo | Resumo |
+| Example | Stack | Description |
 | --- | --- | --- |
-| `inputs/archive_search.json` | `archive_search` | Filmes da coleção Prelinger (`collection:prelinger AND mediatype:movies`), 10 itens. |
-| `inputs/archive_ocr_search.json` | `archive_ocr_search` | Busca `moon landing` em OCR/texto completo, 10 itens. |
-| `inputs/wayback_cdx.json` | `wayback_cdx` | Capturas de `https://example.com` agrupadas por dia (`collapse: "timestamp:8"`), 15 linhas. |
-| `inputs/wayback_diff_markdown.json` | `wayback_diff_markdown` | Diff em Markdown entre até 3 snapshots de `https://example.com`. |
+| [`examples/run_async.py`](examples/run_async.py) | Python (`httpx` + `asyncio`) | Starts a run with `maxTotalChargeUsd=0.05`, polls with a finite attempt cap and terminal status handling, and fetches paginated dataset items. |
+| [`examples/run_async.sh`](examples/run_async.sh) | Bash (`curl` + `jq`) | REST/cURL workflow using `$APIFY_TOKEN`, polling `/v2/actor-runs/{runId}` and paginating `/v2/datasets/{defaultDatasetId}/items`. |
+| [`examples/n8n_async_workflow.json`](examples/n8n_async_workflow.json) | n8n (`executionOrder: "v1"`) | Importable n8n workflow: Manual Trigger -> Start Actor Run -> Wait -> Poll Run Status -> Switch (`SUCCEEDED` / `FAILED`\|`ABORTED`\|`TIMED-OUT` / loop back to Wait) -> Fetch Dataset Items or Stop and Error. Uses `$env.APIFY_TOKEN` (no hardcoded secrets). |
 
-Todos os inputs usam apenas campos definidos no `input_schema.json` do Actor.
+### Running in the Apify Console
 
-## Saídas de exemplo (`sample-outputs/`)
+1. Open the Actor in Apify Console: <https://console.apify.com/actors/AcWl2dC5coYVBgpEX>.
+2. Click **Try for free** / **Start** to open the input form.
+3. Copy the contents of any file in [`inputs/`](inputs/) and paste it into the **JSON** editor.
+4. Click **Start** and inspect results in the **Output** (Dataset) tab.
 
-Cada arquivo contém uma lista JSON (dataset do Apify) com 1–2 itens **reais**,
-extraídos de execuções reais do Actor contra o Internet Archive e o Wayback
-Machine, formatados com `indent=2` e sem o campo de billing `charged`
-(metadado de execução). Nenhum dado foi inventado ou editado.
+## Input Templates (`inputs/`)
 
-| Arquivo | Itens | Conteúdo |
+All templates use only fields defined in the Actor's `input_schema.json`.
+
+| File | Mode | Summary |
 | --- | --- | --- |
-| `sample-outputs/archive_search.sample.json` | 1 | Item de catálogo do acervo Prelinger: `identifier`, `title`, `creator`, `date`, `year`, `subject`, `mediatype`, `collection`, `language`, `description`, `size_bytes`, `is_lending_restricted`, `license_url`, `download_url`, `details_url`, `files`, `source`, `mode`. |
-| `sample-outputs/archive_ocr_search.sample.json` | 1 | Hit de OCR para "moon landing": `identifier`, `page_num`, `filename` e a lista `snippets` com os trechos encontrados. |
-| `sample-outputs/wayback_cdx.sample.json` | 2 | Duas linhas do índice CDX de `example.com`: `timestamp`, `url`, `mimetype`, `status_code`, `digest`, `length`, `wayback_url`, `mode`. |
-| `sample-outputs/wayback_diff_markdown.sample.json` | 2 | Dois pares de snapshots consecutivos com `from_timestamp`, `to_timestamp`, URLs de replay antes/depois, `digest_before`/`digest_after`, `changed`, `lines_added`, `lines_removed`, `diff` unificado, `diff_truncated`, `markdown_chars_before`/`markdown_chars_after`. |
+| [`inputs/archive_search.json`](inputs/archive_search.json) | `archive_search` | Prelinger Archive films (`collection:prelinger AND mediatype:movies`), 10 items. |
+| [`inputs/archive_ocr_search.json`](inputs/archive_ocr_search.json) | `archive_ocr_search` | Full-text OCR search for `moon landing`, 10 items. |
+| [`inputs/wayback_cdx.json`](inputs/wayback_cdx.json) | `wayback_cdx` | Daily collapsed captures (`collapse: "timestamp:8"`) for `https://example.com`, 15 rows. |
+| [`inputs/wayback_diff_markdown.json`](inputs/wayback_diff_markdown.json) | `wayback_diff_markdown` | Markdown diff across up to 3 snapshots of `https://example.com`. |
 
-> Os dados são reais do Internet Archive/Wayback e foram capturados em execuções
-> reais do Actor (não são fixtures sintéticas). Conteúdo de terceiros pode mudar
-> ou ser removido na origem; para dados atuais, rode o Actor novamente.
+## Sample Outputs (`sample-outputs/`)
 
-## Casos de uso
+Each file is a JSON array (Apify dataset export) containing 1–2 **real** items captured from live Actor runs against the Internet Archive and Wayback Machine, formatted with `indent=2` and preserving the `charged` billing metadata field as emitted (matching `dataset_schema.json` 1:1). No data has been fabricated or edited.
 
-- **IA / RAG / bases de conhecimento:** ingerir metadados de acervo público (textos, filmes, áudio) e trechos de OCR como fontes citáveis para pipelines de retrieval-augmented generation.
-- **Busca em OCR de livros:** localizar passagens em milhões de páginas escaneadas sem baixar os arquivos completos, usando os `snippets` como candidatos antes do download.
-- **MCP / agentes:** expor o Actor como tool via Apify MCP Server para que agentes busquem no catálogo, em OCR ou no Wayback sob demanda.
-- **n8n / automações:** disparar o Actor por schedule ou webhook e consumir o dataset para enriquecer planilhas, CRM, Notion ou bases vetoriais.
-- **Auditoria de mudanças de páginas:** monitorar páginas institucionais ou normativas e receber apenas o diff em Markdown entre snapshots, com contagem de linhas adicionadas/removidas.
-- **Pipelines de enriquecimento:** combinar `archive_search` (catálogo) com `archive_ocr_search` (conteúdo) e `wayback_cdx`/`wayback_diff_markdown` (histórico) para dossiês e séries temporais de conteúdo público.
+| File | Items | Contents |
+| --- | --- | --- |
+| [`sample-outputs/archive_search.sample.json`](sample-outputs/archive_search.sample.json) | 1 | Prelinger catalog item: `identifier`, `title`, `creator`, `date`, `year`, `subject`, `mediatype`, `collection`, `language`, `description`, `size_bytes`, `is_lending_restricted`, `license_url`, `download_url`, `details_url`, `files`, `source`, `mode`, `charged`. |
+| [`sample-outputs/archive_ocr_search.sample.json`](sample-outputs/archive_ocr_search.sample.json) | 1 | OCR hit for `"moon landing"`: `identifier`, `page_num`, `filename`, deduplicated `snippets`, `mode`, `charged`. |
+| [`sample-outputs/wayback_cdx.sample.json`](sample-outputs/wayback_cdx.sample.json) | 2 | Two Wayback CDX index rows for `example.com`: `timestamp`, `url`, `mimetype`, `status_code`, `digest`, `length`, `wayback_url`, `mode`, `charged`. |
+| [`sample-outputs/wayback_diff_markdown.sample.json`](sample-outputs/wayback_diff_markdown.sample.json) | 2 | Two consecutive snapshot pairs with `mode`, `url`, `from_timestamp`, `to_timestamp`, replay URLs, `digest_before`/`digest_after`, `changed`, `lines_added`, `lines_removed`, unified `diff`, `diff_truncated`, `markdown_chars_before`/`markdown_chars_after`, `charged`. |
 
-## Estrutura do repositório
+> These samples come from real Internet Archive and Wayback Machine responses (not synthetic fixtures). Third-party upstream content may change or be removed over time; run the Actor to fetch current data.
+
+## Use Cases
+
+- **AI / RAG / Knowledge Bases:** Ingest public-domain catalog metadata (texts, films, audio) and OCR snippets as citable sources for retrieval-augmented generation pipelines.
+- **Book OCR Search:** Locate passages across millions of scanned pages without downloading full files, using `snippets` to filter candidates before download.
+- **MCP / Agent Workflows:** Expose the Actor as a tool via the Apify MCP Server so AI agents can query catalog metadata, OCR text, or Wayback history on demand.
+- **n8n / Scheduled Automations:** Trigger the Actor asynchronously on a schedule or webhook and feed the resulting dataset into spreadsheets, CRMs, Notion, or vector databases.
+- **Page Change Auditing:** Monitor institutional or policy pages and receive only the Markdown diff between snapshots with added/removed line counts.
+- **Enrichment Pipelines:** Combine `archive_search` (catalog), `archive_ocr_search` (content), and `wayback_cdx` / `wayback_diff_markdown` (history) to build public-content dossiers and time series.
+
+## Repository Structure
 
 ```text
 .
 ├── README.md
+├── examples/
+│   ├── n8n_async_workflow.json
+│   ├── run_async.py
+│   └── run_async.sh
 ├── inputs/
-│   ├── archive_search.json
 │   ├── archive_ocr_search.json
+│   ├── archive_search.json
 │   ├── wayback_cdx.json
 │   └── wayback_diff_markdown.json
 └── sample-outputs/
-    ├── archive_search.sample.json
     ├── archive_ocr_search.sample.json
+    ├── archive_search.sample.json
     ├── wayback_cdx.sample.json
     └── wayback_diff_markdown.sample.json
 ```

@@ -11,10 +11,11 @@
     "changed": true,
     "lines_added": 4,
     "lines_removed": 15,
-    "diff": "--- 20020120142510\n+++ 20020328012821\n@@ -1,16 +1,5 @@\n-| In the .com, .net, and .org top-level domains (TLDs), various domain names are reserved. These names are reserved from initial registration, but to the extent they are already registered the existing registrant may renew them. The reserved labels are in three groups, as described below: **A. Labels\n-         Reserved at All Levels.** Within .com, .net, and .org, the following\n-         labels are reserved at the second level: The reservation of the above names is implemented by showing the names in the above group that are not registered to an existing registrant as sponsored under the registrar name \"Reserved-Internet Assigned Numbers Authority\". **B. Tagged\n-         Domain Names.** All labels with hyphens in the third and fourth character\n-         positions (e.g., \"bq--1k2n4h4b\"). Initial registrations of tagged\n-         domain names beginning with \"bq--\" are made to support Internationalized\n-         Domain Names (IDNs). **C. Second-Level\n-         Reservations for Registry Operations.** The following second-level names\n-         for use in connection with the operation of the registry: nic whois www Comments concerning the layout, construction and functionality of this site should be sent to [webmaster@icann.org](mailto:webmaster@icann.org). Page Updated\n-           08-Jan-2002\n-           © 2002\n-           The Internet Corporation for Assigned Names and Numbers\n-           All rights\n-           reserved. |\n+# Example Web Page\n \n-|  |  | Reserved Domain Names |\n+You have reached this web page by typing \"example.com\", \"example.net\", or \"example.org\" into your web browser.\n+\n+These domain names are reserved for use in documentation and are not available for registration.",
+    "diff": "--- 20020120142510\n+++ 20020328012821\n@@ -1,16 +1,5 @@\n-| In the .com, .net, and .org top-level domains (TLDs), various domain names are reserved. These names are reserved from initial registration, but to the extent they are already registered the existing registrant may renew them. The reserved labels are in three groups, as described below: **A. Labels\n-         Reserved at All Levels.** Within .com, .net, and .org, the following\n-         labels are reserved at the second level: The reservation of the above names is implemented by showing the names in the above group that are not registered to an existing registrant as sponsored under the registrar name \"Reserved-Internet Assigned Numbers Authority\". **B. Tagged\n-         Domain Names.** All labels with hyphens in the third and fourth character\n-         positions (e.g., \"bq--1k2n4h4b\"). Initial registrations of tagged\n-         domain names beginning with \"bq--\" are made to support Internationalized\n-         Domain Names (IDNs). **C. Second-Level\n-         Reservations for Registry Operations.** The following second-level names\n-         for use in connection with the operation of the registry: nic whois www Comments concerning the layout, construction and functionality of this site should be sent to [webmaster@icann.org](mailto:webmaster@icann.org). Page Updated\n-           08-Jan-2002\n-           Â© 2002\n-           The Internet Corporation for Assigned Names and Numbers\n-           All rights\n-           reserved. |\n+# Example Web Page\n \n-|  |  | Reserved Domain Names |\n+You have reached this web page by typing \"example.com\", \"example.net\", or \"example.org\" into your web browser.\n+\n+These domain names are reserved for use in documentation and are not available for registration.",
     "diff_truncated": false,
     "markdown_chars_before": 1462,
-    "markdown_chars_after": 228
+    "markdown_chars_after": 228,
+    "charged": false
   },
   {
     "mode": "wayback_diff_markdown",
@@ -31,6 +32,7 @@
     "diff": "--- 20020328012821\n+++ 20030207055228\n@@ -2,4 +2,6 @@\n \n You have reached this web page by typing \"example.com\", \"example.net\", or \"example.org\" into your web browser.\n \n-These domain names are reserved for use in documentation and are not available for registration.\n+These domain names are reserved for use in documentation and are not available\n+  for registration. See [RFC\n+  2606](http://www.rfc-editor.org/rfc/rfc2606.txt), Section 3.",
     "diff_truncated": false,
     "markdown_chars_before": 228,
-    "markdown_chars_after": 302
+    "markdown_chars_after": 302,
+    "charged": false
   }
 ]
